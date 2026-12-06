@@ -10,10 +10,20 @@ prev_hud_lives  db 0FFh
 
 str_title       db "SUPER MARIO DOS", 0
 str_start       db "PRESS ENTER TO START", 0
-str_names       db "RAHAT,MAIRA, HINA", 0
+str_names       db "MAIRA, RAHAT, HINA", 0
 str_win         db "YOU WIN!", 0
 str_gameover    db "GAME OVER", 0
 str_restart     db "PRESS ENTER TO PLAY AGAIN", 0
+HEART_X         EQU 136         ; x of the first heart (under the LIVES label)
+HEART_Y         EQU 8           ; y of the hearts (second HUD row)
+HEART_COUNT     EQU 3           ; number of hearts shown
+COL_HEART       EQU 12          ; red (filled heart)
+COL_HEART_EMPTY EQU 7           ; light grey (empty heart outline)
+
+; 7 pixels wide x 6 rows tall (top 7 bits of each byte)
+heart_full      db 6Ch,0FEh,0FEh,7Ch,38h,10h
+heart_empty     db 6Ch,92h,82h,44h,28h,10h
+
 str_hud_labels  db "SCORE       COINS   LIVES   TIME", 0
 
 ; ------------------------------------------------------------
@@ -23,7 +33,8 @@ str_hud_labels  db "SCORE       COINS   LIVES   TIME", 0
 font_5x7:
     db 00h,00h,00h,00h,00h,00h,00h ; 32 ' '
     db 20h,20h,20h,20h,20h,00h,20h ; 33 '!'
-    times 10*7 db 00h              ; 34..43 (unused punctuation)
+    times 9*7 db 00h               ; 34..42 (unused punctuation)
+    db 00h,20h,20h,0F8h,20h,20h,00h ; 43 '+'
     db 00h,00h,00h,00h,00h,30h,20h ; 44 ','
     times 2*7 db 00h               ; 45..46 (unused punctuation)
     db 08h,10h,10h,20h,40h,40h,80h ; 47 '/'
@@ -273,11 +284,7 @@ UpdateTimerAndHUD:
     mov ch, 2
     call DrawNumber
 
-    mov al, [lives]
-    xor ah, ah
-    mov bx, 144
-    mov ch, 2
-    call DrawNumber
+    call DrawHearts
 
     mov ax, [time_left]
     mov bx, 186
@@ -286,6 +293,105 @@ UpdateTimerAndHUD:
 
 .uth_done:
     pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+; ------------------------------------------------------------
+; DrawHeart: draws one 7x6 heart at (BX=x, y=HEART_Y) in [fb_seg]
+;            AL = 1 -> full red heart, AL = 0 -> empty outline
+; ------------------------------------------------------------
+DrawHeart:
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+
+    mov si, heart_full
+    mov cl, COL_HEART
+    cmp al, 0
+    jne .dhe_go
+    mov si, heart_empty
+    mov cl, COL_HEART_EMPTY
+.dhe_go:
+    mov dx, HEART_Y
+    mov ch, 6                   ; 6 rows
+.dhe_row:
+    lodsb
+    mov ah, al
+    push bx
+    mov di, 7                   ; 7 columns
+.dhe_col:
+    shl ah, 1
+    jnc .dhe_skip
+    push bx
+    push dx
+    mov al, cl
+    push ax
+    call PutPixel
+.dhe_skip:
+    inc bx
+    dec di
+    jnz .dhe_col
+    pop bx
+    inc dx
+    dec ch
+    jnz .dhe_row
+
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+; ------------------------------------------------------------
+; DrawHearts: draws HEART_COUNT hearts showing the lives left.
+;             heart number i is red if lives > i, else empty.
+;             If lives > HEART_COUNT, extra lives are shown as +N
+; ------------------------------------------------------------
+DrawHearts:
+    push ax
+    push bx
+    push cx
+    push dx
+
+    mov bx, HEART_X
+    xor cl, cl                  ; CL = heart index 0..2
+.dh_loop:
+    mov al, 0                   ; assume empty
+    cmp cl, [lives]
+    jae .dh_draw                ; index >= lives -> empty heart
+    mov al, 1                   ; index < lives  -> full heart
+.dh_draw:
+    call DrawHeart
+    add bx, 8                   ; 7px heart + 1px gap
+    inc cl
+    cmp cl, HEART_COUNT
+    jb .dh_loop
+
+    ; extra lives beyond the hearts (from 1-UPs): show "+N"
+    mov al, [lives]
+    cmp al, HEART_COUNT
+    jbe .dh_done
+    sub al, HEART_COUNT
+    xor ah, ah
+    push ax
+    mov al, '+'
+    mov dx, 8
+    mov cl, COL_TEXT
+    call DrawChar8
+    add bx, 6
+    pop ax
+    mov ch, 2
+    call DrawNumber
+
+.dh_done:
     pop dx
     pop cx
     pop bx
