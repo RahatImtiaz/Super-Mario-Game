@@ -35,11 +35,21 @@ The game is developed as a modular assembly project, with different `.asm` files
 ## 🖼️ Screenshots
 
 ### Main Menu
-<img width="557" height="363" alt="image" src="https://github.com/user-attachments/assets/d836def9-4309-4e3d-9d9a-6cf41bb8c11c" />
+<img width="624" height="414" alt="image" src="https://github.com/user-attachments/assets/00c17f29-1f12-41c9-bae0-9ebcf9a60a3c" />
+
 
 
 ### Gameplay
-<img width="434" height="291" alt="image" src="https://github.com/user-attachments/assets/af34f9c0-b2ef-46a5-9440-62d6a4572902" />
+<img width="624" height="415" alt="image" src="https://github.com/user-attachments/assets/d916dfa1-bbcb-4cf4-b574-90c9502b84b7" />
+
+###Only one life left
+<img width="624" height="409" alt="image" src="https://github.com/user-attachments/assets/492eeed9-3cba-4774-bc3c-15fc593779ce" />
+
+###Game end
+<img width="624" height="412" alt="image" src="https://github.com/user-attachments/assets/4ed03fee-4b1e-4b84-bf27-493df4613e9a" />
+
+
+
 
 
 ## 🛠️ Technologies Used
